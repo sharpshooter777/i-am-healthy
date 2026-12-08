@@ -9,7 +9,7 @@ The monitor estimates heart rate, heart rate variability, breathing rate and bod
 
 Before the session it offers a conservative starting estimate of the dose rate from age and a health score. The live trend overrules it once the session is under way. It is not a safe maximum.
 
-Work in progress. Today, on Linux, Windows and QNX 8.0: the build, `vm-core --selftest`, and heart rate measured from a synthetic camera recording and compared with its true values.
+Status, December 2026: runs live on QNX 8.0. In hour-long live sessions, heart rate from a single camera agreed with a medical-grade ECG (Fourth Frontier) within 5 bpm 95 to 98% of the time, depending on the camera, and the QNX monitor showed a reading corroborated by camera and chest strap 96% of the time. The build, `vm-core --selftest` and the test suite run on Linux, Windows and QNX 8.0. Without hardware, a synthetic camera recording can be measured and compared with its true values:
 
 ```sh
 vm-offline synth session.vmrec --seconds 60 --hr 75 --slope 3
@@ -31,6 +31,18 @@ cmake/      QNX toolchain files
 scripts/    helpers, such as running the tests on a QNX target
 third_party/ vendored permissively licensed code (doctest, pocketfft)
 ```
+
+## Minimum setup to reproduce
+
+No special hardware is needed to try it: `hr-bridge replay` and `grid-bridge replay` run a recorded session into QNX (see "Live: strap and camera into QNX"). For live readings:
+
+- QNX SDP 8.0.5 and the QNX Developer Desktop for QEMU (or a QNX 8.0 x86_64 PC, or a Raspberry Pi 5)
+- One Linux or Windows host with FFmpeg
+- One USB webcam giving 1080p at 30 fps (MJPEG). Tested with the Razer Kiyo Pro, Razer Kiyo V2 X and Logitech C920. Lock exposure, white balance and focus so they do not drift.
+- Optional reference: a Bluetooth chest strap (tested with the Polar H10), for the corroborated / disputed verdict
+- Steady, even lighting, a plain backdrop, and the person seated still about 1 m from the camera
+
+Used in the demo video but not needed: a drone camera over HDMI (Elgato Cam Link 4K), a thermal camera, MediaMTX as a stream hub, and OBS to compose and record the screen.
 
 ## Building
 
