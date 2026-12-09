@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Trend fitting and projected time to a limit. The body answers a dose-rate
-// change only after a delay, so the monitor warns on the slope of a vital sign
+// Trend fitting and projected time to a limit. The body answers a change in the
+// session only after a delay, so the monitor warns on the slope of a vital sign
 // and on when that slope would reach a limit, not only on limits already crossed.
 #pragma once
 

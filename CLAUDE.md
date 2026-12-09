@@ -11,22 +11,21 @@ It is a research prototype, not a medical device, and must say so in the README,
 
 ## What we are building
 
-A monitor that estimates heart rate, heart rate variability, breathing rate and body temperature from up to nine cameras during a three-hour treatment, and warns the operator early enough to lower the dose rate before the patient stops the session.
+A monitor that estimates heart rate, heart rate variability, breathing rate and body temperature from up to nine cameras during a three-hour monitored session, and warns the operator early enough to act before the patient stops the session.
 
-- The response lags the dose change, so warn on the trend and on projected time to a limit, not only on limits already crossed.
+- The response lags changes in the session, so warn on the trend and on projected time to a limit, not only on limits already crossed.
 - Three levels: advisory (trend turns), caution (limit projected to be crossed), alarm (limit crossed).
-- Dose rate is a recorded input channel. Every change is a time-stamped event.
-- Limits are set relative to a per-patient baseline recorded before dosing starts.
-- Advisory only. The monitor never changes the dose.
+- The session level is a recorded input channel, an opaque level. Every change is a time-stamped event.
+- Limits are set relative to a per-patient baseline recorded before the session starts.
+- Advisory only. The monitor never controls any equipment.
 - Cameras record the whole session without exception, for legal reasons. There is no pause feature. Log every gap and dropped frame with its cause.
-- The patient may be the person who changes the dose rate. One camera covers the dose control and the hands, and every dose-change event links to that view.
-- Movement, such as a washroom break, changes the dose rate. Treat movement events as likely dose changes and prompt for the rate to be re-entered.
-- An abrupt jump with no dose change is a check-the-patient alert, not a dose advisory.
-- The advisory must be readable from the treatment chair. An unacknowledged alarm goes on to a second person.
+- The patient may be the person who changes the session level. One camera covers the controls and the hands, and every change event links to that view.
+- Movement, such as a washroom break, often comes with a change in the session. Treat movement events as likely changes and prompt for the level to be re-entered.
+- An abrupt jump with no recorded change is a check-the-patient alert, not a trend advisory.
+- The advisory must be readable from the patient's chair. An unacknowledged alarm goes on to a second person.
 - Blood pressure is a fifth sign, from a contact sensor. Simulate it in the demo; a real device comes after the hackathon.
-- Dose-ceiling estimate, in `vm-core`: before the session, show a predicted ceiling from age and a health score as an opaque level with a range. It starts conservative, the live trend overrules it once dosing starts, and it is never presented as a safe maximum. For the hackathon its model and numbers are invented. It is week 3 work and the first thing cut if time runs short.
 - Blinking and drowsiness: eye openness from face landmarks gives blink rate, blink duration and the share of each minute the eyes are closed. Long eye closures together with a dropping head and slowing breathing raise a "may be falling asleep" advisory.
-- If time runs short, cut in this order: dose-ceiling estimate, thermal channel, near-infrared camera, heart rate variability, then live nine-camera rendering in favour of replayed recordings.
+- If time runs short, cut in this order: thermal channel, near-infrared camera, heart rate variability, then live nine-camera rendering in favour of replayed recordings.
 
 ## Cameras
 
@@ -81,7 +80,7 @@ tests/
 
 - No GPL dependencies in the build. That rules out FFTW and, pending a licence check, Qt Charts and Qt Graphs. Vendor a permissively licensed single-file FFT.
 - No dataset video and nothing from `docs/private/` in the repository.
-- The dose protocol is confidential. Model the dose rate as an opaque level or a plain changed event. Never ask for, record or describe protocol details, and keep them out of code, comments, the simulation and the video.
+- Session details are confidential. Model the session input as an opaque level or a plain changed event. Never ask for, record or describe those details, and keep them out of code, comments, the simulation and the video.
 - No personal physiological readings in tracked files: no one's heart rate, RR intervals, heart rate variability or other measurements, and no personal details of how a sensor was fitted. They go in `docs/private/`.
 - Do not quote latency figures measured in the QEMU VM. Timing claims come from the Raspberry Pi 5 or bare metal.
 - Do not type passwords. Hand `sudo` steps and password prompts to Dale to run.
