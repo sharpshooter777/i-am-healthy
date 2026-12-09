@@ -5,9 +5,7 @@ A camera-based patient monitor on QNX 8.0, for the QNX Global Hackathon (Robotic
 
 > **Research prototype. Not a medical device.** It has not been validated and must not be used for clinical decisions or in place of a contact monitor.
 
-The monitor estimates heart rate, heart rate variability, breathing rate and body temperature from up to nine cameras, and real-time blood pressure from a contact sensor (simulated in the demo), during a long treatment session. It warns the operator early, on the trend and the projected time to a limit, so the dose rate can be lowered before the patient has to stop. It only advises; it never changes the dose.
-
-Before the session it offers a conservative starting estimate of the dose rate from age and a health score. The live trend overrules it once the session is under way. It is not a safe maximum.
+The monitor estimates heart rate, heart rate variability, breathing rate and body temperature from up to nine cameras, and real-time blood pressure from a contact sensor (simulated in the demo), during a long monitored session. It warns the operator early, on the trend and the projected time to a limit, so they can act before the patient has to stop. It only advises; it never controls any equipment.
 
 Status, December 2026: runs live on QNX 8.0. In hour-long live sessions, heart rate from a single camera agreed with a medical-grade ECG (Fourth Frontier) within 5 bpm 95 to 98% of the time, depending on the camera, and the QNX monitor showed a reading corroborated by camera and chest strap 96% of the time. The build, `vm-core --selftest` and the test suite run on Linux, Windows and QNX 8.0. Without hardware, a synthetic camera recording can be measured and compared with its true values:
 
