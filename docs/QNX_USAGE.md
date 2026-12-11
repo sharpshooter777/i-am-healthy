@@ -2,7 +2,7 @@
 
 The hackathon asks for a note naming the files, functions and output that use QNX. This file is kept current with every change that touches QNX.
 
-Target: QNX 8.0, built with QNX SDP 8.0.5. Tested on the QNX Developer Desktop under QEMU (x86_64). The Raspberry Pi 5 (aarch64le) build compiles and is not yet run on hardware.
+Target: QNX 8.0, built with QNX SDP 8.0.5 and 8.0.6. Tested on the QNX Developer Desktop under QEMU (x86_64) and on a Raspberry Pi 5 (aarch64le, 8 GB) running the QNX 8.0 quick start image, where `vm-core --selftest` and all unit tests pass.
 
 ## Build
 
@@ -37,6 +37,8 @@ vm-core 0.1.0 self-test
   ...
 self-test passed
 ```
+
+On the Raspberry Pi 5 the same check reports `os        QNX 8.0.0 RaspberryPi5` and a clock tick of 1000000 ns (1 ms).
 
 The signal processing in `core/` and the frame sources in `sources/` are portable C++17 and use no QNX-specific calls; they are built for QNX with the toolchain above and tested on the target.
 

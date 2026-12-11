@@ -7,7 +7,7 @@ A camera-based patient monitor on QNX 8.0, for the QNX Global Hackathon (Robotic
 
 The monitor estimates heart rate, heart rate variability, breathing rate and body temperature from up to nine cameras, and real-time blood pressure from a contact sensor (simulated in the demo), during a long monitored session. It warns the operator early, on the trend and the projected time to a limit, so they can act before the patient has to stop. It only advises; it never controls any equipment.
 
-Status, December 2026: runs live on QNX 8.0. In hour-long live sessions, heart rate from a single camera agreed with a medical-grade ECG (Fourth Frontier) within 5 bpm 95 to 98% of the time, depending on the camera, and the QNX monitor showed a reading corroborated by camera and chest strap 96% of the time. The build, `vm-core --selftest` and the test suite run on Linux, Windows and QNX 8.0. Without hardware, a synthetic camera recording can be measured and compared with its true values:
+Status, December 2026: runs live on QNX 8.0. In hour-long live sessions, heart rate from a single camera agreed with a medical-grade ECG (Fourth Frontier) within 5 bpm 95 to 98% of the time, depending on the camera, and the QNX monitor showed a reading corroborated by camera and chest strap 96% of the time. The build, `vm-core --selftest` and the test suite run on Linux, Windows and QNX 8.0, both under QEMU (x86_64) and on a Raspberry Pi 5 (aarch64le). Without hardware, a synthetic camera recording can be measured and compared with its true values:
 
 ```sh
 vm-offline synth session.vmrec --seconds 60 --hr 75 --slope 3
@@ -94,7 +94,7 @@ ctest --preset win-mingw
 
 ### QNX 8.0
 
-Tested with QNX SDP 8.0.5 (gcc 12.2.0) and the QNX Developer Desktop for QEMU, image of September 2, 2026.
+Tested with QNX SDP 8.0.5 and 8.0.6 (gcc 12.2.0) on the QNX Developer Desktop for QEMU (image of September 2, 2026) and on a Raspberry Pi 5 with 8 GB running the QNX 8.0 quick start image.
 
 ```sh
 source ~/qnx805/qnxsdp-env.sh        # Windows: <SDP>\qnxsdp-env.bat
@@ -103,7 +103,7 @@ cmake --build --preset qnx-x86_64
 scripts/qnx-selftest.sh qnx-x86_64 qnxuser@<target-address>
 ```
 
-The script copies the binaries to `~/vitalmon/<preset>` on the target over SSH and runs the unit tests and `vm-core --selftest` there. It needs key-based SSH login. Use `qnx-aarch64le` for the Raspberry Pi 5.
+The script copies the binaries to `~/vitalmon/<preset>` on the target over SSH and runs the unit tests and `vm-core --selftest` there. It needs key-based SSH login. Use `qnx-aarch64le` for the Raspberry Pi 5. If SSH to the Pi stops with "Corrupted MAC on input", add `-o MACs=hmac-sha2-512` (or set it for that host in `~/.ssh/config`).
 
 ## Heart rate from a chest strap
 
