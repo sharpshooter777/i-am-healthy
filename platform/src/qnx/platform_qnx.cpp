@@ -40,4 +40,13 @@ std::int64_t clock_tick_ns() {
     return static_cast<std::int64_t>(period.nsec);
 }
 
+std::int64_t wall_clock_ns() {
+    // The same kernel call as monotonic_ns(), reading the settable clock.
+    std::uint64_t ns = 0;
+    if (ClockTime(CLOCK_REALTIME, nullptr, &ns) == -1) {
+        return -1;
+    }
+    return static_cast<std::int64_t>(ns);
+}
+
 }  // namespace vitals::platform

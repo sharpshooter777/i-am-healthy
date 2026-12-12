@@ -21,9 +21,10 @@ Target: QNX 8.0, built with QNX SDP 8.0.5 and 8.0.6. Tested on the QNX Developer
 | --- | --- | --- |
 | `platform/src/qnx/platform_qnx.cpp` | `monotonic_ns()` | `ClockTime(CLOCK_MONOTONIC, ...)` kernel call: the timestamp given to every frame at its source |
 | `platform/src/qnx/platform_qnx.cpp` | `clock_tick_ns()` | `ClockPeriod()` kernel call: the system tick that sets timer resolution |
+| `platform/src/qnx/platform_qnx.cpp` | `wall_clock_ns()` | `ClockTime(CLOCK_REALTIME, ...)` kernel call: the wall-clock time that `vm-core --hr-client --timestamps` puts at the start of each log line |
 | `platform/src/qnx/platform_qnx.cpp` | `os_description()` | `uname()`. QNX 8.0.x reports 8.0.0 (QNXE-554) |
 | `platform/src/bsd/net_bsd.cpp` | `connect_tcp()`, `recv_some()`, `send_all()` | QNX's `io-sock` network stack through `libsocket`: `socket()`, `connect()`, `poll()`, `recv()`. The QNX side opens the connection outward, so it works from behind the VM's NAT |
-| `services/vm-core/hr_client.cpp` | `run_hr_client()` | Runs on QNX as `vm-core --hr-client <host> [--grid <host>]`: reads chest-strap heart rate sent by `hr-bridge` and camera frames sent by `grid-bridge` on another machine, times every arrival with `monotonic_ns()` (`ClockTime`) so both sources share the QNX clock, runs them through the heart monitor, marks the strap stale after three silent seconds, and restarts the camera window when the frame count shows lost frames |
+| `services/vm-core/hr_client.cpp` | `run_hr_client()` | Runs on QNX as `vm-core --hr-client <host> [--grid <host>]`: reads chest-strap heart rate sent by `hr-bridge` and camera frames sent by `grid-bridge` on another machine, times every arrival with `monotonic_ns()` (`ClockTime`) so both sources share the QNX clock, runs them through the heart monitor, marks the strap stale after three silent seconds, and restarts the camera window when the frame count shows lost frames. With `--timestamps` every event line starts with the wall-clock time its data arrived, from `wall_clock_ns()` |
 
 ## Output
 

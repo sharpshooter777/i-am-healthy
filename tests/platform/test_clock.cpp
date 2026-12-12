@@ -26,3 +26,10 @@ TEST_CASE("monotonic clock never goes backwards") {
 TEST_CASE("clock tick is positive") {
     CHECK(platform::clock_tick_ns() > 0);
 }
+
+TEST_CASE("wall clock reads a present-day date") {
+    // Between the start of 2020 and the start of 2100, in nanoseconds since 1970.
+    const std::int64_t t = platform::wall_clock_ns();
+    CHECK(t > 1577836800LL * 1000000000LL);
+    CHECK(t < 4102444800LL * 1000000000LL);
+}

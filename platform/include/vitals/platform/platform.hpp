@@ -26,4 +26,9 @@ std::int64_t monotonic_ns();
 // timers and sleeps can fire.
 std::int64_t clock_tick_ns();
 
+// Wall-clock time in nanoseconds since 1970 (UTC). It can be set or stepped,
+// so it only labels log lines for comparison with other machines; intervals
+// are always measured with the monotonic clock.
+std::int64_t wall_clock_ns();
+
 }  // namespace vitals::platform

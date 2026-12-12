@@ -61,5 +61,11 @@ if(NOT CMAKE_CROSSCOMPILING)
                  COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/e2e/live-bridges.sh $<TARGET_FILE_DIR:vm-core>
                          replay-test-strap.raw replay-test-grid.raw)
         set_tests_properties(live-bridges PROPERTIES FIXTURES_REQUIRED replay_session TIMEOUT 60)
+
+        # vm-core --timestamps: event lines carry a wall-clock time, the summary does not.
+        add_test(NAME hr-client-timestamps
+                 COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/e2e/timestamps.sh $<TARGET_FILE_DIR:vm-core>
+                         replay-test-strap.raw)
+        set_tests_properties(hr-client-timestamps PROPERTIES FIXTURES_REQUIRED replay_session TIMEOUT 60)
     endif()
 endif()
