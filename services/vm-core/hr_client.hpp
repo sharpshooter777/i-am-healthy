@@ -16,6 +16,7 @@ struct HrClientOptions {
     double seconds = 0.0;   // stop after this long; 0 runs until the strap stream ends
     bool quiet = false;     // summary only
     bool reconnect = false; // keep trying when a bridge goes away
+    bool timestamps = false; // start each event line with the wall-clock time
     // For tests: fail unless strap and camera agreed on at least this many strap samples.
     long require_corroborated = 0;
 };

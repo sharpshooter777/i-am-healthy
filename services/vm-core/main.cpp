@@ -23,11 +23,12 @@ namespace {
 void usage(std::ostream& out) {
     out << "usage: vm-core [--selftest | --version | --help]\n"
            "       vm-core --hr-client <host[:port]> [--grid <host[:port]>] [--seconds S] [--quiet]\n"
-           "               [--reconnect] [--require-corroborated N]\n"
+           "               [--reconnect] [--timestamps] [--require-corroborated N]\n"
            "  --selftest   run start-up checks; exit status 0 when all pass\n"
            "  --version    print the version\n"
            "  --hr-client  read chest-strap heart rate from hr-bridge (default port 5600)\n"
-           "  --grid       also read camera frames from grid-bridge (default port 5601)\n";
+           "  --grid       also read camera frames from grid-bridge (default port 5601)\n"
+           "  --timestamps start each event line with the wall-clock time, in seconds since 1970\n";
 }
 
 // Splits host[:port]. Returns false on an empty host or a bad port.
@@ -56,6 +57,7 @@ bool parse_hr_client(int argc, char** argv, vitals::vmcore::HrClientOptions& o) 
         } else if (a == "--require-corroborated" && i + 1 < argc) o.require_corroborated = std::atol(argv[++i]);
         else if (a == "--quiet") o.quiet = true;
         else if (a == "--reconnect") o.reconnect = true;
+        else if (a == "--timestamps") o.timestamps = true;
         else return false;
     }
     return true;

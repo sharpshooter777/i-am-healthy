@@ -53,4 +53,13 @@ std::int64_t clock_tick_ns() {
     return freq > 0 ? 1000000000LL / freq : -1;
 }
 
+std::int64_t wall_clock_ns() {
+    // FILETIME counts 100 ns steps from 1601; 1970 began 11644473600 s later.
+    FILETIME ft{};
+    GetSystemTimePreciseAsFileTime(&ft);
+    const std::int64_t steps =
+        (static_cast<std::int64_t>(ft.dwHighDateTime) << 32) | static_cast<std::int64_t>(ft.dwLowDateTime);
+    return (steps - 116444736000000000LL) * 100LL;
+}
+
 }  // namespace vitals::platform

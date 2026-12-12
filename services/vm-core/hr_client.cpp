@@ -40,6 +40,32 @@ constexpr std::int64_t stale_after_ns = 3000000000LL;
 constexpr std::int64_t retry_after_ns = 2000000000LL;
 constexpr std::size_t max_hr_line_bytes = 4096;
 
+// Where the event lines go. With --timestamps each one starts with the
+// wall-clock time, seconds since 1970 with microseconds, so this log can be
+// laid beside another machine's. A sample or frame line carries the time its
+// data arrived here; a status line the time it was written. The summary is
+// not stamped.
+struct EventLog {
+    std::ostream& out;
+    bool stamps = false;
+
+    // The wall clock now, or 0 when lines are not stamped.
+    std::int64_t now() const { return stamps ? platform::wall_clock_ns() : 0; }
+
+    // Starts a line about something that happened at `at_ns` on the wall clock.
+    std::ostream& line(std::int64_t at_ns) const {
+        if (stamps) {
+            char buf[40];
+            std::snprintf(buf, sizeof buf, "%lld.%06lld ", static_cast<long long>(at_ns / 1000000000LL),
+                          static_cast<long long>(at_ns % 1000000000LL / 1000LL));
+            out << buf;
+        }
+        return out;
+    }
+    // Starts a line about something happening now.
+    std::ostream& line() const { return line(now()); }
+};
+
 struct Stats {
     std::size_t samples = 0;
     std::size_t contact_lost = 0;
@@ -144,20 +170,20 @@ void print_summary(const Stats& st, const Link& strap, const Link* camera, std::
 }
 
 // Opens the link when it is down and due for a try.
-void ensure_connected(Link& l, std::int64_t now, bool reconnect, std::ostream& out) {
+void ensure_connected(Link& l, std::int64_t now, bool reconnect, const EventLog& events) {
     if (l.connected() || l.gave_up || now < l.next_attempt_ns) return;
     std::string error;
     l.s = net::connect_tcp(l.host, l.port, &error);
     if (!l.connected()) {
-        out << "hr-client: " << l.what << ": " << error << std::endl;
+        events.line() << "hr-client: " << l.what << ": " << error << std::endl;
         if (reconnect) l.next_attempt_ns = platform::monotonic_ns() + retry_after_ns;
         else l.gave_up = true;
         return;
     }
     ++l.connections;
     l.lines.clear();
-    out << "hr-client: " << l.what << " connected to " << l.host << ':' << l.port << " (" << platform::name() << ")"
-        << std::endl;
+    events.line() << "hr-client: " << l.what << " connected to " << l.host << ':' << l.port << " ("
+                  << platform::name() << ")" << std::endl;
 }
 
 void drop(Link& l, bool reconnect) {
@@ -170,23 +196,26 @@ void drop(Link& l, bool reconnect) {
 enum class Read { lines, nothing, closed };
 
 // Reads what has arrived, waiting up to timeout_ms, and hands each complete
-// line to `on_line` with its arrival time. `oversized` counts senders that
-// never end their lines.
+// line to `on_line` with its arrival time on the monotonic clock and, for a
+// stamped log, on the wall clock. `oversized` counts senders that never end
+// their lines.
 template <typename OnLine>
-Read read_lines(Link& l, int timeout_ms, bool reconnect, std::size_t& oversized, std::ostream& out, OnLine on_line) {
+Read read_lines(Link& l, int timeout_ms, bool reconnect, std::size_t& oversized, const EventLog& events,
+                OnLine on_line) {
     char buf[16384];
     const long n = net::recv_some(l.s, buf, sizeof buf, timeout_ms);
     if (n == -2) return Read::nothing;
     if (n <= 0) {
-        out << "hr-client: " << l.what << ": " << (n == 0 ? "bridge closed the connection" : "receive error")
-            << std::endl;
+        events.line() << "hr-client: " << l.what << ": "
+                      << (n == 0 ? "bridge closed the connection" : "receive error") << std::endl;
         drop(l, reconnect);
         return Read::closed;
     }
     const std::int64_t now = platform::monotonic_ns();
+    const std::int64_t wall = events.now();
     l.lines.append(buf, static_cast<std::size_t>(n));
     std::string line;
-    while (l.lines.next(line)) on_line(line, now);
+    while (l.lines.next(line)) on_line(line, now, wall);
     if (l.lines.pending() > l.max_line_bytes) {
         l.lines.clear();
         ++oversized;
@@ -204,6 +233,7 @@ int run_hr_client(const HrClientOptions& o, std::ostream& out) {
     const std::int64_t started = platform::monotonic_ns();
     const std::int64_t deadline = o.seconds > 0.0 ? started + static_cast<std::int64_t>(o.seconds * 1e9) : 0;
     const auto expired = [&] { return deadline != 0 && platform::monotonic_ns() >= deadline; };
+    const EventLog events{out, o.timestamps};
 
     // Strap and camera, each judged on its own, then combined. Without a
     // camera the strap stands alone and no alarm is permitted on its word.
@@ -232,7 +262,7 @@ int run_hr_client(const HrClientOptions& o, std::ostream& out) {
     bool have_seq = false;
     std::uint64_t last_seq = 0;
 
-    const auto on_strap_line = [&](const std::string& line, std::int64_t now) {
+    const auto on_strap_line = [&](const std::string& line, std::int64_t now, std::int64_t wall) {
         core::HeartRateSample sample;
         if (!core::decode_hr_line(line, sample)) {
             ++st.bad_lines;
@@ -249,7 +279,7 @@ int run_hr_client(const HrClientOptions& o, std::ostream& out) {
         last_arrival = now;
         if (stale) {
             stale = false;
-            out << "hr-client: samples resumed" << std::endl;
+            events.line(wall) << "hr-client: samples resumed" << std::endl;
         }
 
         const bool lost = sample.contact == core::Contact::lost;
@@ -272,10 +302,10 @@ int run_hr_client(const HrClientOptions& o, std::ostream& out) {
                                       no_rr ? "none" : (rr_ok ? "ok" : "SUSPECT"));
         const std::size_t used = len > 0 ? static_cast<std::size_t>(len) : 0;
         describe(fused, strap_index, text + used, sizeof text - used);
-        out << text << std::endl;
+        events.line(wall) << text << std::endl;
     };
 
-    const auto on_camera_line = [&](const std::string& line, std::int64_t now) {
+    const auto on_camera_line = [&](const std::string& line, std::int64_t now, std::int64_t wall) {
         if (!core::decode_grid_line(line, frame)) {
             ++st.bad_frame_lines;
             return;
@@ -291,7 +321,9 @@ int run_hr_client(const HrClientOptions& o, std::ostream& out) {
         if (!unbroken && st.frames > 0) {
             monitor.camera_restart();
             ++st.camera_restarts;
-            if (!o.quiet) out << "hr-client: camera: frames missing, starting its window again" << std::endl;
+            if (!o.quiet) {
+                events.line(wall) << "hr-client: camera: frames missing, starting its window again" << std::endl;
+            }
         }
         have_seq = true;
         last_seq = frame.seq;
@@ -317,13 +349,13 @@ int run_hr_client(const HrClientOptions& o, std::ostream& out) {
                                       e.quality, e.agreeing, e.believable ? "believed" : core::to_string(e.refusal));
         const std::size_t used = len > 0 ? static_cast<std::size_t>(len) : 0;
         describe(monitor.evaluate(t_s), strap_index, text + used, sizeof text - used);
-        out << text << std::endl;
+        events.line(wall) << text << std::endl;
     };
 
     while (!expired()) {
         const std::int64_t now = platform::monotonic_ns();
-        ensure_connected(strap, now, o.reconnect, out);
-        if (want_camera) ensure_connected(camera, now, o.reconnect, out);
+        ensure_connected(strap, now, o.reconnect, events);
+        if (want_camera) ensure_connected(camera, now, o.reconnect, events);
         // The strap is the session: when its bridge is gone for good, stop.
         if (!strap.connected() && strap.gave_up) break;
         if (!strap.connected() && !camera.connected()) {
@@ -334,20 +366,21 @@ int run_hr_client(const HrClientOptions& o, std::ostream& out) {
         // Frames come thirty times a second, strap samples once: wait on the
         // camera briefly, then look at the strap without holding the camera up.
         if (camera.connected()) {
-            if (read_lines(camera, strap.connected() ? 10 : 200, o.reconnect, st.bad_frame_lines, out, on_camera_line) ==
-                Read::closed) {
+            if (read_lines(camera, strap.connected() ? 10 : 200, o.reconnect, st.bad_frame_lines, events,
+                           on_camera_line) == Read::closed) {
                 have_seq = false;  // a new connection starts its own count
             }
         }
         if (strap.connected()) {
-            const Read r = read_lines(strap, camera.connected() ? 2 : 500, o.reconnect, st.bad_lines, out, on_strap_line);
+            const Read r =
+                read_lines(strap, camera.connected() ? 2 : 500, o.reconnect, st.bad_lines, events, on_strap_line);
             if (r == Read::nothing) {
                 const std::int64_t t = platform::monotonic_ns();
                 if (!stale && last_arrival != 0 && t - last_arrival > stale_after_ns) {
                     stale = true;
                     ++st.stale_periods;
-                    out << "hr-client: STALE, no sample for " << static_cast<double>(t - last_arrival) * 1e-9 << " s"
-                        << std::endl;
+                    events.line() << "hr-client: STALE, no sample for "
+                                  << static_cast<double>(t - last_arrival) * 1e-9 << " s" << std::endl;
                 }
             }
         }

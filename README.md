@@ -170,7 +170,7 @@ ffmpeg -f v4l2 -framerate 30 -i /dev/video0 -vf fps=30,format=rgb48le,scale=32:1
 ./vm-core --hr-client <bridge-address>:5600 --grid <bridge-address>:5601 --reconnect
 ```
 
-Each strap sample and each camera estimate is printed with its checks and the combined reading. The pulse is read from an unbroken run of evenly spaced frames, so every frame carries a count: after lost frames, or a new connection, the camera starts its 30-second window again instead of reading across the hole, and the summary reports frames lost and the frame rate as sent and as received.
+Each strap sample and each camera estimate is printed with its checks and the combined reading. With `--timestamps` each of those lines starts with the wall-clock time its data arrived, in seconds since 1970 with microseconds, so the log can be laid beside one from another machine. The pulse is read from an unbroken run of evenly spaced frames, so every frame carries a count: after lost frames, or a new connection, the camera starts its 30-second window again instead of reading across the hole, and the summary reports frames lost and the frame rate as sent and as received.
 
 To try it without a camera or a strap, replay a session through both bridges (`hr-bridge replay strap.raw` and `grid-bridge replay grid.raw`); both start when the client connects, so they stay in step. The test suite does this with the made-up session.
 
